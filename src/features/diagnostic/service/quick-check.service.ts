@@ -1,5 +1,6 @@
 import { attemptRepository } from '@/features/attempt/repository/attempt.repository';
 import { gradeAnswer } from '@/features/attempt/service/grading.service';
+import { checkQuickDiagnosticService } from '@/features/billing/service/entitlements.service';
 import { diagnosticSessionRepository } from '@/features/diagnostic/repository/diagnostic-session.repository';
 import { DiagnosticSessionDocument } from '@/features/diagnostic/schema/diagnostic-session.schema';
 import { loadDiagnosticItemsService } from '@/features/diagnostic/service/diagnostic-items.service';
@@ -22,6 +23,7 @@ import { questionRepository } from '@/features/question/repository/question.repo
 import { QuestionDocument } from '@/features/question/schema/question.schema';
 import { skillRepository } from '@/features/skill/repository/skill.repository';
 import { SkillDocument } from '@/features/skill/schema/skill.schema';
+import { PLAN_LIMIT_STATUS } from '@/shared/const/billing.const';
 import { QUICK_CHECK_LENGTH, QUICK_CHECK_START_ABILITY } from '@/shared/const/domain.const';
 import { ServiceResult } from '@/shared/types/common';
 import { hasBrokenLetters } from '@/shared/utils/text-quality';
@@ -69,6 +71,8 @@ async function loadOwnOpenQuick(userId: string, sessionId: string): Promise<Serv
 export async function startQuickCheckService(userId: string): Promise<ServiceResult<QuickCheckView>> {
   const open = await diagnosticSessionRepository.findQuickInProgress(userId);
   if (open) return { data: await toView(open), status: 200 };
+  const limit = await checkQuickDiagnosticService(userId);
+  if (limit) return { data: { error: limit }, status: PLAN_LIMIT_STATUS };
 
   const planning = await loadPlanning();
   const first = pickNext(planning, 0, QUICK_CHECK_START_ABILITY, new Set());

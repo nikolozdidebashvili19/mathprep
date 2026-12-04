@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { formatDate, truncate, capitalize } from './format';
+import { capitalize, formatDate, formatMoney, truncate } from './format';
 
 describe('formatDate', () => {
   it('formats a date object', () => {
@@ -39,5 +39,16 @@ describe('capitalize', () => {
 
   it('handles empty string', () => {
     expect(capitalize('')).toBe('');
+  });
+});
+
+describe('formatMoney', () => {
+  it('turns Dodo minor units into money in Georgian format', () => {
+    expect(formatMoney(2900, 'GEL')).toBe('29,00 ₾'); // Intl keeps the sign on the same line
+    expect(formatMoney(1050, 'USD', 'en-US')).toBe('$10.50');
+  });
+
+  it('falls back to plain text for an unknown currency code', () => {
+    expect(formatMoney(2900, 'NOPE!')).toBe('29.00 NOPE!');
   });
 });

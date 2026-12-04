@@ -1,6 +1,16 @@
 import { Types } from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// Plan limits are tested in the billing feature; here every action is allowed.
+vi.mock('@/features/billing/service/entitlements.service', () => ({
+  checkQuickDiagnosticService: vi.fn().mockResolvedValue(null),
+  checkFullExamService: vi.fn().mockResolvedValue(null),
+  checkCourseDayService: vi.fn().mockResolvedValue(null),
+  checkPracticeAnswerService: vi.fn().mockResolvedValue(null),
+  checkHandwritingGradeService: vi.fn().mockResolvedValue(null),
+  recordHandwritingGradeService: vi.fn().mockResolvedValue(undefined),
+  checkReplanService: vi.fn().mockResolvedValue(null),
+}));
 vi.mock('@/features/diagnostic/repository/diagnostic-session.repository', () => ({
   diagnosticSessionRepository: {
     findById: vi.fn(),
@@ -32,6 +42,7 @@ vi.mock('@/features/handwriting/service/handwriting.service', () => ({
 }));
 
 import { attemptRepository } from '@/features/attempt/repository/attempt.repository';
+import { checkQuickDiagnosticService } from '@/features/billing/service/entitlements.service';
 import { diagnosticSessionRepository } from '@/features/diagnostic/repository/diagnostic-session.repository';
 import { DiagnosticSessionDocument } from '@/features/diagnostic/schema/diagnostic-session.schema';
 import {
@@ -122,6 +133,13 @@ describe('startQuickCheckService', () => {
     sessions.findQuickInProgress.mockResolvedValue(quickSession());
     const { data } = await startQuickCheckService(USER.toString());
     expect((data as QuickCheckView).current?.id).toBe(Q1.toString());
+    expect(sessions.createQuick).not.toHaveBeenCalled();
+  });
+
+  it('a new quick check past the plan limit gets the upgrade code and no session', async () => {
+    sessions.findQuickInProgress.mockResolvedValue(null);
+    vi.mocked(checkQuickDiagnosticService).mockResolvedValueOnce('LIMIT_QUICK_DIAGNOSTIC');
+    expect(await startQuickCheckService(USER.toString())).toEqual({ data: { error: 'LIMIT_QUICK_DIAGNOSTIC' }, status: 403 });
     expect(sessions.createQuick).not.toHaveBeenCalled();
   });
 

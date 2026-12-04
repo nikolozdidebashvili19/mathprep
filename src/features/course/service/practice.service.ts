@@ -1,5 +1,6 @@
 import { attemptRepository } from '@/features/attempt/repository/attempt.repository';
 import { gradeAnswer } from '@/features/attempt/service/grading.service';
+import { checkCourseDayService, checkPracticeAnswerService } from '@/features/billing/service/entitlements.service';
 import { courseDayRepository } from '@/features/course/repository/course-day.repository';
 import { courseRepository } from '@/features/course/repository/course.repository';
 import { practiceSessionRepository } from '@/features/course/repository/practice-session.repository';
@@ -13,6 +14,7 @@ import { recordPracticeMasteryService } from '@/features/mastery/service/mastery
 import { questionRepository } from '@/features/question/repository/question.repository';
 import { recordLearningService, recordReviewAnswerService } from '@/features/revision/service/review.service';
 import { skillRepository } from '@/features/skill/repository/skill.repository';
+import { PLAN_LIMIT_STATUS } from '@/shared/const/billing.const';
 import { hintedWeight, MAX_SECOND_CHANCES } from '@/shared/const/course.const';
 import { ServiceResult } from '@/shared/types/common';
 import { courseDayIndex } from '@/shared/utils/date';
@@ -32,6 +34,8 @@ export async function startDayPracticeService(userId: string, requestedDay: numb
   const today = courseDayIndex(new Date(course.startDate), new Date(), course.durationDays);
   const dayIndex = requestedDay ?? today;
   if (dayIndex < 0 || dayIndex > today) return { data: { error: 'DAY_NOT_OPEN' }, status: 409 };
+  const limit = await checkCourseDayService(userId, dayIndex);
+  if (limit) return { data: { error: limit }, status: PLAN_LIMIT_STATUS };
 
   const existing = await practiceSessionRepository.findByCourseDay(courseId, dayIndex);
   if (existing) return { data: await toSessionView(existing), status: 200 };
@@ -60,6 +64,9 @@ export async function answerPracticeService(userId: string, input: PracticeAnswe
   const item = session.items[input.itemIndex];
   if (!item) return { data: { error: 'NOT_FOUND' }, status: 404 };
   if (item.answeredAt) return { data: { error: 'ALREADY_ANSWERED' }, status: 409 };
+  // Questions count toward the daily allowance; a theory card only needs its course day to be open.
+  const limit = item.questionId ? await checkPracticeAnswerService(userId, session.dayIndex) : await checkCourseDayService(userId, session.dayIndex);
+  if (limit) return { data: { error: limit }, status: PLAN_LIMIT_STATUS };
 
   const [question] = item.questionId ? await questionRepository.findByIds([item.questionId.toString()]) : [];
   const graded = question ? gradeAnswer(question, input.answer) : { correct: true, points: 0 };

@@ -3,6 +3,7 @@ import { Camera, CircleCheck, Loader2, RotateCcw, ScanSearch } from 'lucide-reac
 import Image from 'next/image';
 import { useId, useState } from 'react';
 
+import { UpgradePrompt } from '@/features/billing/components/upgrade-prompt';
 import { useWorkPhoto } from '@/features/course/hooks/use-work-photo';
 import { PracticePhotoFeedback } from '@/features/course/types/course.types';
 import { Button } from '@/shared/components/ui/button';
@@ -67,7 +68,7 @@ const PhotoFeedbackCard = ({ feedback }: { feedback: PracticePhotoFeedback }) =>
 export const WorkPhotoPanel = ({ sessionId, itemIndex, mode, feedback, offerEasier = false }: WorkPhotoPanelProps) => {
   const inputId = useId();
   const [open, setOpen] = useState(mode === 'stuck' || feedback !== null);
-  const { status, error, previewUrl, send } = useWorkPhoto(sessionId, itemIndex);
+  const { status, error, planLimit, previewUrl, send } = useWorkPhoto(sessionId, itemIndex);
   const busy = status !== 'idle';
   const canSend = !feedback || feedback.retakesLeft > 0;
 
@@ -130,6 +131,7 @@ export const WorkPhotoPanel = ({ sessionId, itemIndex, mode, feedback, offerEasi
         <p className="text-xs font-semibold text-muted-foreground">{WORK_PHOTO_COPY.retakesLeft(feedback.retakesLeft)}</p>
       )}
       {error && <p className="text-sm font-bold text-destructive">{error}</p>}
+      {planLimit && <UpgradePrompt limit={planLimit} variant="inline" />}
       {mode === 'stuck' && offerEasier && <p className="text-xs font-semibold text-muted-foreground">{HINT_COPY.noPhotoHint}</p>}
     </div>
   );

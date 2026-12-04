@@ -1,6 +1,6 @@
 export const AUTH_ROUTES = ['/sign-in', '/sign-up'];
 
-export const PROTECTED_ROUTES = ['/dashboard', '/onboarding', '/diagnostic', '/report', '/course', '/progress', '/revision'];
+export const PROTECTED_ROUTES = ['/dashboard', '/onboarding', '/diagnostic', '/report', '/course', '/progress', '/revision', '/payments'];
 
 export const HOME_ROUTE_AFTER_LOGIN = '/dashboard';
 
@@ -18,3 +18,4 @@ export const WORK_PHOTO_ROUTE = '/api/diagnostic/photos';
 export const REPORT_ROUTE = '/report';
 export const PROGRESS_ROUTE = '/progress';
 export const REVISION_ROUTE = '/revision';
+export const PAYMENTS_ROUTE = '/payments';

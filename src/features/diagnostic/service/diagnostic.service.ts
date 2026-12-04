@@ -1,5 +1,6 @@
 import { attemptRepository } from '@/features/attempt/repository/attempt.repository';
 import { gradeAnswer } from '@/features/attempt/service/grading.service';
+import { checkFullExamService } from '@/features/billing/service/entitlements.service';
 import { diagnosticSessionRepository } from '@/features/diagnostic/repository/diagnostic-session.repository';
 import { DiagnosticSessionDocument } from '@/features/diagnostic/schema/diagnostic-session.schema';
 import {
@@ -12,6 +13,7 @@ import { FinishDiagnosticType, SaveAnswerType } from '@/features/diagnostic/vali
 import { examRepository } from '@/features/exam/repository/exam.repository';
 import { questionRepository } from '@/features/question/repository/question.repository';
 import { QuestionDocument } from '@/features/question/schema/question.schema';
+import { PLAN_LIMIT_STATUS } from '@/shared/const/billing.const';
 import { AUTO_GRADED_TYPES } from '@/shared/const/domain.const';
 import { QUESTION_IMAGE_ROUTE } from '@/shared/const/routes.const';
 import { ServiceResult } from '@/shared/types/common';
@@ -80,6 +82,8 @@ export async function startDiagnosticService(
 
   let session = await diagnosticSessionRepository.findInProgress(userId, examId);
   if (!session) {
+    const limit = await checkFullExamService(userId);
+    if (limit) return { data: { error: limit }, status: PLAN_LIMIT_STATUS };
     // Auto-gradable questions only until photo grading (T-014/T-015) handles written answers.
     const questions = await questionRepository.findByExamIdAndTypes(examId, AUTO_GRADED_TYPES);
     if (questions.length === 0) return { data: { error: 'NO_QUESTIONS' }, status: 404 };

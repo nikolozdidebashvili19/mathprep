@@ -33,6 +33,7 @@ export const config = {
     '/course/:path*',
     '/progress/:path*',
     '/revision/:path*',
+    '/payments/:path*',
     '/onboarding',
     '/sign-in',
     '/sign-up',

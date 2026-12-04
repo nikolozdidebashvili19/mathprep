@@ -27,3 +27,12 @@ export function capitalize(str: string): string {
   if (!str) return str;
   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 }
+
+/** An amount in the smallest currency unit (Dodo: 2900 = 29.00) as money, e.g. "29,00 ₾". */
+export function formatMoney(minorUnits: number, currency: string, locale = 'ka-GE'): string {
+  try {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(minorUnits / 100);
+  } catch {
+    return `${(minorUnits / 100).toFixed(2)} ${currency}`;
+  }
+}

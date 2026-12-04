@@ -1,3 +1,4 @@
+import { checkReplanService } from '@/features/billing/service/entitlements.service';
 import { courseDayRepository } from '@/features/course/repository/course-day.repository';
 import { courseRepository } from '@/features/course/repository/course.repository';
 import { CourseDayDocument } from '@/features/course/schema/course-day.schema';
@@ -10,6 +11,7 @@ import { DiagnosticSessionDocument } from '@/features/diagnostic/schema/diagnost
 import { ensureMasteryService, getMasteryMapService, rebuildMasteryService } from '@/features/mastery/service/mastery.service';
 import { skillRepository } from '@/features/skill/repository/skill.repository';
 import { SkillDocument } from '@/features/skill/schema/skill.schema';
+import { PLAN_LIMIT_STATUS } from '@/shared/const/billing.const';
 import { DailyMinutes, DAYS_PER_MONTH } from '@/shared/const/course.const';
 import { COURSE_DURATION_MONTHS, DAILY_MINUTES_OPTIONS, MASTERY_PRIOR } from '@/shared/const/domain.const';
 import { TOPICS } from '@/shared/const/topics.const';
@@ -161,6 +163,8 @@ export async function getActiveCourseService(userId: string): Promise<CourseView
 export async function abandonCourseService(userId: string): Promise<ServiceResult<{ abandoned: true }>> {
   const course = await courseRepository.findActiveByUser(userId);
   if (!course) return { data: { error: 'NOT_FOUND' }, status: 404 };
+  const limit = await checkReplanService(userId);
+  if (limit) return { data: { error: limit }, status: PLAN_LIMIT_STATUS };
   await courseRepository.abandon(course._id.toString(), userId);
   return { data: { abandoned: true }, status: 200 };
 }

@@ -1,6 +1,16 @@
 import { Types } from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// Plan limits are tested in the billing feature; here every action is allowed.
+vi.mock('@/features/billing/service/entitlements.service', () => ({
+  checkQuickDiagnosticService: vi.fn().mockResolvedValue(null),
+  checkFullExamService: vi.fn().mockResolvedValue(null),
+  checkCourseDayService: vi.fn().mockResolvedValue(null),
+  checkPracticeAnswerService: vi.fn().mockResolvedValue(null),
+  checkHandwritingGradeService: vi.fn().mockResolvedValue(null),
+  recordHandwritingGradeService: vi.fn().mockResolvedValue(undefined),
+  checkReplanService: vi.fn().mockResolvedValue(null),
+}));
 vi.mock('@/features/course/repository/practice-session.repository', () => ({ practiceSessionRepository: { findById: vi.fn() } }));
 vi.mock('@/features/question/repository/question.repository', () => ({ questionRepository: { findByIds: vi.fn() } }));
 vi.mock('@/features/skill/repository/skill.repository', () => ({ skillRepository: { findAll: vi.fn() } }));

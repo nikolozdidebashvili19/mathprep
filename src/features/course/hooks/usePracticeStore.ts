@@ -19,6 +19,7 @@ export const usePracticeStore = () => {
       feedback: state.feedback,
       busy: state.busy,
       error: state.error,
+      planLimit: state.planLimit,
       summary: state.summary,
       startPractice: state.startPractice,
       select: state.select,
@@ -31,6 +32,7 @@ export const usePracticeStore = () => {
       setWorkPhoto: state.setWorkPhoto,
       setBusy: state.setBusy,
       setError: state.setError,
+      setPlanLimit: state.setPlanLimit,
       setSummary: state.setSummary,
     }))
   );

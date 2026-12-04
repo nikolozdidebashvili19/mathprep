@@ -1,6 +1,7 @@
 import { DiagnosticQuestion } from '@/features/diagnostic/types/diagnostic.types';
 import { LessonType } from '@/features/skill/validations/lesson.validation';
 import { TheoryCardType } from '@/features/skill/validations/theory.validation';
+import { PlanLimitCode } from '@/shared/const/billing.const';
 import { DailyMinutes, SCAFFOLD_LEVELS, STUCK_STEP_KINDS, STUDENT_LEVELS } from '@/shared/const/course.const';
 import { SESSION_BLOCK_KINDS } from '@/shared/const/domain.const';
 
@@ -194,6 +195,8 @@ export type PracticeState = {
   feedback: PracticeFeedback | null;
   busy: boolean;
   error: string | null;
+  /** A plan limit stopped the session (daily questions, course preview): the upgrade prompt takes the screen. */
+  planLimit: PlanLimitCode | null;
   summary: PracticeAnswerResult['summary'];
 };
 
@@ -211,6 +214,7 @@ export type PracticeActions = {
   setWorkPhoto: (index: number, feedback: PracticePhotoFeedback) => void;
   setBusy: (busy: boolean) => void;
   setError: (error: string | null) => void;
+  setPlanLimit: (limit: PlanLimitCode | null) => void;
   setSummary: (summary: PracticeAnswerResult['summary']) => void;
 };
 
