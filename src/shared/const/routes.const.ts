@@ -19,3 +19,8 @@ export const REPORT_ROUTE = '/report';
 export const PROGRESS_ROUTE = '/progress';
 export const REVISION_ROUTE = '/revision';
 export const PAYMENTS_ROUTE = '/payments';
+
+/** Public pages (no sign-in needed): pricing and the legal documents linked from the footer and sign-up. */
+export const PRICING_ROUTE = '/pricing';
+export const TERMS_ROUTE = '/terms';
+export const PRIVACY_ROUTE = '/privacy';

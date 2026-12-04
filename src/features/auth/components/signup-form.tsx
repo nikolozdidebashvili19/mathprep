@@ -19,7 +19,7 @@ import {
 } from '@/shared/components/ui/form';
 import { Input } from '@/shared/components/ui/input';
 import { AUTH_FORM_COPY, SIGNUP_COPY } from '@/shared/const/auth.const';
-import { HOME_ROUTE_AFTER_LOGIN } from '@/shared/const/routes.const';
+import { HOME_ROUTE_AFTER_LOGIN, PRIVACY_ROUTE, TERMS_ROUTE } from '@/shared/const/routes.const';
 
 export const SignUpForm = () => {
   const { register } = useRegister();
@@ -100,6 +100,16 @@ export const SignUpForm = () => {
             >
               {AUTH_FORM_COPY.google}
             </Button>
+            <p className="text-center text-xs font-semibold text-muted-foreground">
+              {SIGNUP_COPY.legalStart}{' '}
+              <Link href={TERMS_ROUTE} className="underline underline-offset-4 hover:text-primary">
+                {SIGNUP_COPY.legalTerms}
+              </Link>{' '}
+              {SIGNUP_COPY.legalAnd}{' '}
+              <Link href={PRIVACY_ROUTE} className="underline underline-offset-4 hover:text-primary">
+                {SIGNUP_COPY.legalPrivacy}
+              </Link>
+            </p>
             <p className="text-center text-sm text-muted-foreground">
               {SIGNUP_COPY.haveAccount}{' '}
               <Link href="/sign-in" className="underline underline-offset-4 hover:text-primary">

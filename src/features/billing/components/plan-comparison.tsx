@@ -1,4 +1,5 @@
 import { Crown } from 'lucide-react';
+import { type ReactNode } from 'react';
 
 import { UpgradeButton } from '@/features/billing/components/upgrade-button';
 import { BILLING_COPY, Plan, PLAN_FEATURES } from '@/shared/const/billing.const';
@@ -6,15 +7,16 @@ import { cn } from '@/shared/lib/utils';
 
 type PlanCardProps = {
   plan: Plan;
-  current: boolean;
-  showUpgrade: boolean;
+  current?: boolean;
+  /** Button under the feature list (upgrade on /payments, sign-up links on /pricing). */
+  action?: ReactNode;
 };
 
 const CurrentBadge = () => (
   <span className="rounded-full bg-sky/15 px-3 py-1 text-xs font-extrabold text-sky">{BILLING_COPY.currentPlan}</span>
 );
 
-const PlanCard = ({ plan, current, showUpgrade }: PlanCardProps) => {
+export const PlanCard = ({ plan, current = false, action }: PlanCardProps) => {
   const isPro = plan === 'PRO';
   return (
     <div className={cn('flex flex-col gap-4 rounded-2xl border-2 bg-card p-5', isPro && 'border-xp', current && 'border-sky')}>
@@ -36,7 +38,7 @@ const PlanCard = ({ plan, current, showUpgrade }: PlanCardProps) => {
           </li>
         ))}
       </ul>
-      {showUpgrade && <UpgradeButton />}
+      {action}
     </div>
   );
 };
@@ -46,8 +48,8 @@ export const PlanComparison = ({ plan, canUpgrade }: { plan: Plan; canUpgrade: b
   <div className="flex flex-col gap-3">
     <h2 className="text-lg">{BILLING_COPY.compareTitle}</h2>
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <PlanCard plan="FREE" current={plan === 'FREE'} showUpgrade={false} />
-      <PlanCard plan="PRO" current={plan === 'PRO'} showUpgrade={canUpgrade} />
+      <PlanCard plan="FREE" current={plan === 'FREE'} />
+      <PlanCard plan="PRO" current={plan === 'PRO'} action={canUpgrade ? <UpgradeButton /> : undefined} />
     </div>
   </div>
 );

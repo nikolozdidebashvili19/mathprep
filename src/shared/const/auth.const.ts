@@ -24,6 +24,10 @@ export const SIGNUP_COPY = {
   submitting: 'რეგისტრაცია...',
   haveAccount: 'უკვე გაქვს ანგარიში?',
   signInLink: 'შესვლა',
+  legalStart: 'რეგისტრაციით ეთანხმები',
+  legalTerms: 'მომსახურების პირობებს',
+  legalAnd: 'და',
+  legalPrivacy: 'კონფიდენციალურობის პოლიტიკას',
 };
 
 export const AUTH_ERROR_MESSAGES: Record<string, string> = {

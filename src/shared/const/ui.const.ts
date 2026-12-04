@@ -15,6 +15,10 @@ export const SHELL_COPY = {
 
 export const FOOTER_COPY = {
   tagline: 'მათემატიკის ეროვნულ გამოცდაზე მომზადება',
+  pricing: 'ფასები',
+  terms: 'მომსახურების პირობები',
+  privacy: 'კონფიდენციალურობა',
+  linksLabel: 'სამართლებრივი ინფორმაცია',
 };
 
 export const STATUS_COPY = {
