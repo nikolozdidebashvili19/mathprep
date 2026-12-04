@@ -1,4 +1,5 @@
 import { CircleAlert, Info, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
 
 import { ManageSubscriptionButton } from '@/features/billing/components/manage-subscription-button';
 import { PaymentHistory } from '@/features/billing/components/payment-history';
@@ -6,7 +7,8 @@ import { PlanComparison } from '@/features/billing/components/plan-comparison';
 import { UpgradeButton } from '@/features/billing/components/upgrade-button';
 import { BillingOverview } from '@/features/billing/types/billing.types';
 import { ExpandableSection } from '@/shared/components/ui/expandable-section';
-import { BILLING_COPY } from '@/shared/const/billing.const';
+import { BILLING_COPY, PRICING_COPY } from '@/shared/const/billing.const';
+import { PRIVACY_ROUTE, TERMS_ROUTE } from '@/shared/const/routes.const';
 import { cn } from '@/shared/lib/utils';
 import { formatDate } from '@/shared/utils/format';
 
@@ -93,7 +95,16 @@ export const PaymentsOverview = ({ overview, checkoutReturned }: PaymentsOvervie
 
       <p className="flex items-start gap-2 text-xs font-semibold text-muted-foreground">
         <ShieldCheck className="size-4 shrink-0" />
-        {BILLING_COPY.secureNote}
+        <span>
+          {BILLING_COPY.secureNote}{' '}
+          <Link href={TERMS_ROUTE} className="text-sky hover:underline">
+            {PRICING_COPY.termsLink}
+          </Link>{' '}
+          ·{' '}
+          <Link href={PRIVACY_ROUTE} className="text-sky hover:underline">
+            {PRICING_COPY.privacyLink}
+          </Link>
+        </span>
       </p>
     </div>
   );
