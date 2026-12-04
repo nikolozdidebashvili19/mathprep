@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { isPlanLimitCode, PlanLimitCode } from '@/shared/const/billing.const';
 import { COURSE_COPY } from '@/shared/const/course.const';
 import { http } from '@/shared/lib/http';
 
@@ -10,6 +11,7 @@ export const useAbandonCourse = () => {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [planLimit, setPlanLimit] = useState<PlanLimitCode | null>(null);
 
   const abandon = async () => {
     if (!window.confirm(COURSE_COPY.replanConfirm)) return;
@@ -18,12 +20,14 @@ export const useAbandonCourse = () => {
     try {
       await http.post('/course/abandon');
       router.refresh();
-    } catch {
-      setError(COURSE_COPY.replanError);
+    } catch (e) {
+      const code = (e as Error).message;
+      if (isPlanLimitCode(code)) setPlanLimit(code);
+      else setError(COURSE_COPY.replanError);
     } finally {
       setPending(false);
     }
   };
 
-  return { abandon, pending, error };
+  return { abandon, pending, error, planLimit };
 };

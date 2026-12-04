@@ -1,7 +1,7 @@
 export type SidebarNavItem = {
   href: string;
   label: string;
-  icon: 'home' | 'clipboard' | 'map' | 'route' | 'trending' | 'book';
+  icon: 'home' | 'clipboard' | 'map' | 'route' | 'trending' | 'book' | 'card';
 };
 
 export const SIDEBAR_SECTION_LABEL = 'მომზადება';
@@ -13,4 +13,5 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
   { href: '/course', label: 'ჩემი კურსი', icon: 'route' },
   { href: '/revision', label: 'თეორიის გამეორება', icon: 'book' },
   { href: '/progress', label: 'პროგრესი', icon: 'trending' },
+  { href: '/payments', label: 'გადახდები', icon: 'card' },
 ];

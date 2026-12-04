@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { usePracticeStore } from '@/features/course/hooks/usePracticeStore';
 import { PracticePhotoFeedback } from '@/features/course/types/course.types';
+import { isPlanLimitCode, PlanLimitCode } from '@/shared/const/billing.const';
 import { WORK_PHOTO_COPY } from '@/shared/const/course.const';
 import { http } from '@/shared/lib/http';
 import { compressImage } from '@/shared/utils/image-compress';
@@ -20,6 +21,7 @@ export const useWorkPhoto = (sessionId: string, itemIndex: number) => {
   const { setWorkPhoto } = usePracticeStore();
   const [status, setStatus] = useState<'idle' | 'compressing' | 'analysing'>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [planLimit, setPlanLimit] = useState<PlanLimitCode | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   useEffect(() => () => {
@@ -40,11 +42,13 @@ export const useWorkPhoto = (sessionId: string, itemIndex: number) => {
       form.append('photo', blob, `work-${itemIndex}.jpg`);
       setWorkPhoto(itemIndex, await http.post<PracticePhotoFeedback>('/course/practice/photo', form));
     } catch (e) {
-      setError(LIMIT_MESSAGES[(e as Error).message] ?? WORK_PHOTO_COPY.failed);
+      const code = (e as Error).message;
+      if (isPlanLimitCode(code)) setPlanLimit(code);
+      else setError(LIMIT_MESSAGES[code] ?? WORK_PHOTO_COPY.failed);
     } finally {
       setStatus('idle');
     }
   };
 
-  return { status, error, previewUrl, send };
+  return { status, error, planLimit, previewUrl, send };
 };

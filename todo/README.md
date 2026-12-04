@@ -35,6 +35,7 @@ Tickets come from [PRODUCT.md](../PRODUCT.md). Each ticket is a file `T-NNN-<slu
 | T-027 | [Minors' data + privacy](T-027-privacy-minors.md) | Beta | 8 | todo |
 | T-028 | [NAEC rights (non-code)](T-028-naec-rights.md) | Beta | — | todo |
 | T-029 | [Duolingo-style UI/UX](T-029-duolingo-style-ui.md) | Design | 2 | 🟡 foundation done; session-screen rules apply in T-012/T-017/T-020/T-024 |
+| T-030 | [PRO subscription (Dodo) + plan limits](T-030-subscriptions-dodo.md) | Beta | — | 🟡 code + tests done, verified on Atlas; needs Dodo test keys + browser run |
 
 ## Decisions (where the build differs from PRODUCT.md)
 

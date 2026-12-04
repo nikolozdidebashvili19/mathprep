@@ -10,6 +10,7 @@ export const createPracticeStore = (initState: Partial<PracticeState> = {}) => {
     feedback: null,
     busy: false,
     error: null,
+    planLimit: null,
     summary: null,
   };
 
@@ -71,6 +72,7 @@ export const createPracticeStore = (initState: Partial<PracticeState> = {}) => {
     next: () => set((state) => ({ index: state.index + 1, selected: null, feedback: null, error: null })),
     setBusy: (busy) => set({ busy }),
     setError: (error) => set({ error }),
+    setPlanLimit: (planLimit) => set({ planLimit }),
     setSummary: (summary) => set({ summary }),
   }));
 };

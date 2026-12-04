@@ -65,6 +65,12 @@ export const diagnosticSessionRepository = {
     return result.matchedCount;
   },
 
+  /** Quick checks the student has started (open or finished): the free plan's allowance. */
+  async countQuickByUser(userId: string): Promise<number> {
+    await mongo.connect();
+    return DiagnosticSessionModel.countDocuments({ userId, kind: 'quick' }).exec();
+  },
+
   async countCompletedByUser(userId: string): Promise<number> {
     await mongo.connect();
     return DiagnosticSessionModel.countDocuments({ userId, status: 'completed' }).exec();

@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect } from 'react';
 
+import { UpgradePrompt } from '@/features/billing/components/upgrade-prompt';
 import { LessonPlayer } from '@/features/course/components/lesson-player';
 import { LessonReteach } from '@/features/course/components/lesson-sections';
 import { PracticeCheckBar } from '@/features/course/components/practice-check-bar';
@@ -49,7 +50,7 @@ const CloseButton = () => (
  * Wrong → the solution, a simpler re-explanation, "find my mistake" from a photo, and a second-chance question.
  */
 export const PracticeSession = ({ initialView }: PracticeSessionProps) => {
-  const { view, index, selected, feedback, busy, error, summary, startPractice, select } = usePracticeStore();
+  const { view, index, selected, feedback, busy, error, planLimit, summary, startPractice, select } = usePracticeStore();
   const { check, gotIt, next, back, requestHint } = usePractice();
 
   useEffect(() => {
@@ -57,6 +58,8 @@ export const PracticeSession = ({ initialView }: PracticeSessionProps) => {
   }, [initialView, startPractice]);
 
   if (!view || view.dayIndex !== initialView.dayIndex || view.id !== initialView.id) return null;
+
+  if (planLimit) return <UpgradePrompt limit={planLimit} backHref={COURSE_ROUTE} />;
 
   if (view.checkDay) {
     return (

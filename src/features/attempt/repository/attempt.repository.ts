@@ -23,6 +23,12 @@ export const attemptRepository = {
     return docs.length;
   },
 
+  /** Answers in one context (e.g. practice) since `since`: the free plan's daily practice allowance. */
+  async countByContextSince(userId: string, context: AttemptDocument['context'], since: Date): Promise<number> {
+    await mongo.connect();
+    return AttemptModel.countDocuments({ userId: new Types.ObjectId(userId), context, createdAt: { $gte: since } }).exec();
+  },
+
   /** The student's answered questions (for "seen" / "answered wrong" when picking practice). */
   async findOutcomesByUser(userId: string): Promise<{ questionId: Types.ObjectId; points: number; maxPoints: number }[]> {
     await mongo.connect();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { courseDayIndex, localDayKey, shiftDayKey, startOfUtcDay, weekdayIndex } from '@/shared/utils/date';
+import { courseDayIndex, localDayKey, shiftDayKey, startOfLocalDay, startOfLocalMonth, startOfUtcDay, weekdayIndex } from '@/shared/utils/date';
 
 describe('date utils', () => {
   it('truncates to midnight UTC', () => {
@@ -27,5 +27,17 @@ describe('local day keys', () => {
     expect(shiftDayKey('2026-11-30', -1)).toBe('2026-12-01');
     expect(weekdayIndex('2026-11-23')).toBe(0); // Monday
     expect(weekdayIndex('2026-11-29')).toBe(6); // Sunday
+  });
+});
+
+describe('local day / month starts (plan limits)', () => {
+  it('a Tbilisi day starts at 20:00 UTC the evening before', () => {
+    expect(startOfLocalDay(new Date('2026-12-10T12:00:00Z'))).toEqual(new Date('2026-12-09T20:00:00Z'));
+    expect(startOfLocalDay(new Date('2026-12-10T20:30:00Z'))).toEqual(new Date('2026-12-10T20:00:00Z'));
+  });
+
+  it('a Tbilisi month starts at 20:00 UTC on the last day of the previous month', () => {
+    expect(startOfLocalMonth(new Date('2026-12-10T12:00:00Z'))).toEqual(new Date('2026-11-30T20:00:00Z'));
+    expect(startOfLocalMonth(new Date('2026-11-30T21:00:00Z'))).toEqual(new Date('2026-11-30T20:00:00Z'));
   });
 });

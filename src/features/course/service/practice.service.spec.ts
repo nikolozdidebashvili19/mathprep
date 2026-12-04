@@ -1,6 +1,16 @@
 import { Types } from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// Plan limits are tested in the billing feature; here every action is allowed.
+vi.mock('@/features/billing/service/entitlements.service', () => ({
+  checkQuickDiagnosticService: vi.fn().mockResolvedValue(null),
+  checkFullExamService: vi.fn().mockResolvedValue(null),
+  checkCourseDayService: vi.fn().mockResolvedValue(null),
+  checkPracticeAnswerService: vi.fn().mockResolvedValue(null),
+  checkHandwritingGradeService: vi.fn().mockResolvedValue(null),
+  recordHandwritingGradeService: vi.fn().mockResolvedValue(undefined),
+  checkReplanService: vi.fn().mockResolvedValue(null),
+}));
 vi.mock('@/features/course/repository/course.repository', () => ({ courseRepository: { findActiveByUser: vi.fn() } }));
 vi.mock('@/features/course/repository/course-day.repository', () => ({
   courseDayRepository: { findOne: vi.fn(), markCompleted: vi.fn() },
@@ -40,6 +50,7 @@ vi.mock('@/features/revision/service/review.service', () => ({
 }));
 
 import { attemptRepository } from '@/features/attempt/repository/attempt.repository';
+import { checkCourseDayService } from '@/features/billing/service/entitlements.service';
 import { courseDayRepository } from '@/features/course/repository/course-day.repository';
 import { courseRepository } from '@/features/course/repository/course.repository';
 import { practiceSessionRepository } from '@/features/course/repository/practice-session.repository';
@@ -187,6 +198,12 @@ describe('startTodayPracticeService', () => {
     expect((await startDayPracticeService(USER.toString(), 1)).status).toBe(200);
     expect(vi.mocked(practiceSessionRepository.findByCourseDay).mock.calls[0][1]).toBe(1);
     expect((await startDayPracticeService(USER.toString(), 4)).data).toEqual({ error: 'DAY_NOT_OPEN' });
+  });
+
+  it('a course day past the free preview gets the upgrade code', async () => {
+    vi.mocked(checkCourseDayService).mockResolvedValueOnce('LIMIT_COURSE_PREVIEW');
+    expect(await startTodayPracticeService(USER.toString())).toEqual({ data: { error: 'LIMIT_COURSE_PREVIEW' }, status: 403 });
+    expect(practiceSessionRepository.create).not.toHaveBeenCalled();
   });
 
   it('resumes an existing session', async () => {

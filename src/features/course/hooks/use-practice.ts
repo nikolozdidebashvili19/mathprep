@@ -1,13 +1,29 @@
 'use client';
 import { usePracticeStore } from '@/features/course/hooks/usePracticeStore';
 import { PracticeAnswerResult, PracticeHintResult } from '@/features/course/types/course.types';
+import { isPlanLimitCode } from '@/shared/const/billing.const';
 import { HINT_COPY, PRACTICE_COPY } from '@/shared/const/course.const';
 import { http } from '@/shared/lib/http';
 import { sound } from '@/shared/lib/sound';
 
 /** Daily-session actions: check an answer (instant feedback), mark a theory card read, continue, go back. */
 export const usePractice = () => {
-  const { view, index, selected, feedback, markAnswered, next, back, setHints, setBusy, setError, setSummary, insertItems, replaceItem } = usePracticeStore();
+  const {
+    view,
+    index,
+    selected,
+    feedback,
+    markAnswered,
+    next,
+    back,
+    setHints,
+    setBusy,
+    setError,
+    setPlanLimit,
+    setSummary,
+    insertItems,
+    replaceItem,
+  } = usePracticeStore();
 
   const send = async (answer: string) => {
     if (!view?.id) return null;
@@ -17,8 +33,10 @@ export const usePractice = () => {
       const result = await http.post<PracticeAnswerResult>('/course/practice/answer', { sessionId: view.id, itemIndex: index, answer });
       if (result.summary) setSummary(result.summary);
       return result;
-    } catch {
-      setError(PRACTICE_COPY.saveError);
+    } catch (e) {
+      const code = (e as Error).message;
+      if (isPlanLimitCode(code)) setPlanLimit(code);
+      else setError(PRACTICE_COPY.saveError);
       return null;
     } finally {
       setBusy(false);
