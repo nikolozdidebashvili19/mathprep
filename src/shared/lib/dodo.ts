@@ -3,8 +3,8 @@ import DodoPayments from 'dodopayments';
 import type { UnwrapWebhookEvent } from 'dodopayments/resources';
 
 /**
- * Dodo Payments client (subscriptions). Test mode unless DODO_ENVIRONMENT=live_mode.
- * Env: DODO_API_KEY, DODO_WEBHOOK_SECRET, DODO_PRO_PRODUCT_ID, optional DODO_ENVIRONMENT.
+ * Dodo Payments client (PRO subscription + one-time tutoring lessons). Test mode unless DODO_ENVIRONMENT=live_mode.
+ * Env: DODO_API_KEY, DODO_WEBHOOK_SECRET, DODO_PRO_PRODUCT_ID, DODO_TUTORING_PRODUCT_ID, optional DODO_ENVIRONMENT.
  * The SDK is created on first use, so a missing key only fails the payment routes, not the build.
  */
 export type DodoWebhookEvent = UnwrapWebhookEvent;
@@ -16,10 +16,20 @@ export type DodoCheckoutInput = {
   returnUrl: string;
 };
 
+export type DodoTutoringCheckoutInput = {
+  userId: string;
+  bookingId: string;
+  customer: { email: string; name: string };
+  /** Smallest currency unit (5000 = 50.00). */
+  amount: number;
+  returnUrl: string;
+};
+
 type DodoConfig = {
   apiKey?: string;
   webhookSecret?: string;
   proProductId?: string;
+  tutoringProductId?: string;
   environment: 'test_mode' | 'live_mode';
 };
 
@@ -68,6 +78,23 @@ class DodoClient {
     return { sessionId: session.session_id, url: session.checkout_url };
   }
 
+  /**
+   * Hosted one-time checkout for a tutoring lesson. The product is pay-what-you-want, so `amount` (smallest currency
+   * unit) sets the price: each tutor has their own hourly rate. `metadata.bookingId` comes back on payment webhooks.
+   */
+  async createTutoringCheckout(input: DodoTutoringCheckoutInput): Promise<{ sessionId: string; url: string }> {
+    const productId = this.readConfig().tutoringProductId;
+    if (!productId) throw new DodoConfigError('DODO_TUTORING_PRODUCT_ID');
+    const session = await this.client().checkoutSessions.create({
+      product_cart: [{ product_id: productId, quantity: 1, amount: input.amount }],
+      customer: input.customer,
+      metadata: { userId: input.userId, bookingId: input.bookingId },
+      return_url: input.returnUrl,
+    });
+    if (!session.checkout_url) throw new Error('Dodo returned no checkout_url');
+    return { sessionId: session.session_id, url: session.checkout_url };
+  }
+
   /** One-time customer portal link (cancel, change card, invoices). */
   async createPortalLink(customerId: string, returnUrl: string): Promise<string> {
     const session = await this.client().customers.customerPortal.create(customerId, { return_url: returnUrl });
@@ -95,6 +122,7 @@ export const createDodoClient = (
       apiKey: env.DODO_API_KEY,
       webhookSecret: env.DODO_WEBHOOK_SECRET,
       proProductId: env.DODO_PRO_PRODUCT_ID,
+      tutoringProductId: env.DODO_TUTORING_PRODUCT_ID,
       environment: env.DODO_ENVIRONMENT === 'live_mode' ? 'live_mode' : 'test_mode',
     }),
     factory

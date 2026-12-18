@@ -59,7 +59,7 @@ const Panel = ({ title, aside, children, className }: { title: string; aside?: s
 );
 
 /** Progress page (T-024), kept simple: streak, this week, course, and the skills being worked on now. */
-export const ProgressOverview = ({ progress }: ProgressOverviewProps) => {
+export const ProgressOverview = ({ progress, children }: ProgressOverviewProps & { children?: ReactNode }) => {
   const visible = progress.skills.slice(0, PROGRESS_VISIBLE_SKILLS);
   const rest = progress.skills.slice(PROGRESS_VISIBLE_SKILLS);
   return (
@@ -96,6 +96,8 @@ export const ProgressOverview = ({ progress }: ProgressOverviewProps) => {
           </ExpandableSection>
         )}
       </Panel>
+
+      {children}
     </div>
   );
 };

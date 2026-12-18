@@ -1,5 +1,6 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
+import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 
 import { useOnboarding } from '@/features/auth/hooks/use-onboarding';
@@ -18,6 +19,7 @@ import {
 } from '@/shared/components/ui/form';
 import { Input } from '@/shared/components/ui/input';
 import { ONBOARDING_COPY } from '@/shared/const/auth.const';
+import { CLASSROOM_SETUP_ROUTE, TEACH_APPLY_ROUTE } from '@/shared/const/routes.const';
 import { cn } from '@/shared/lib/utils';
 
 export const OnboardingForm = () => {
@@ -99,6 +101,14 @@ export const OnboardingForm = () => {
             <Button type="submit" size="lg" className="w-full" disabled={loading}>
               {loading ? ONBOARDING_COPY.submitting : ONBOARDING_COPY.submit}
             </Button>
+            <div className="flex flex-col gap-2 border-t-2 pt-4 text-center text-sm font-extrabold">
+              <Link href={CLASSROOM_SETUP_ROUTE} className="text-sky hover:underline">
+                {ONBOARDING_COPY.teacherLink}
+              </Link>
+              <Link href={TEACH_APPLY_ROUTE} className="text-sky hover:underline">
+                {ONBOARDING_COPY.tutorLink}
+              </Link>
+            </div>
           </form>
         </Form>
       </CardContent>

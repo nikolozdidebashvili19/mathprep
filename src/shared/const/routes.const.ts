@@ -1,6 +1,18 @@
 export const AUTH_ROUTES = ['/sign-in', '/sign-up'];
 
-export const PROTECTED_ROUTES = ['/dashboard', '/onboarding', '/diagnostic', '/report', '/course', '/progress', '/revision', '/payments'];
+export const PROTECTED_ROUTES = [
+  '/dashboard',
+  '/onboarding',
+  '/diagnostic',
+  '/report',
+  '/course',
+  '/progress',
+  '/revision',
+  '/payments',
+  '/tutors',
+  '/teach',
+  '/classroom',
+];
 
 export const HOME_ROUTE_AFTER_LOGIN = '/dashboard';
 
@@ -24,3 +36,13 @@ export const PAYMENTS_ROUTE = '/payments';
 export const PRICING_ROUTE = '/pricing';
 export const TERMS_ROUTE = '/terms';
 export const PRIVACY_ROUTE = '/privacy';
+
+/** Human math tutors (T-031): the student-facing list + booking, and the tutor's own area (no student onboarding). */
+export const TUTORS_ROUTE = '/tutors';
+export const TEACH_ROUTE = '/teach';
+export const TEACH_APPLY_ROUTE = '/teach/apply';
+
+/** Teacher accounts (T-032): the teacher's class, its setup (teacher sign-up) and one student's progress. */
+export const CLASSROOM_ROUTE = '/classroom';
+export const CLASSROOM_SETUP_ROUTE = '/classroom/setup';
+export const CLASSROOM_STUDENT_ROUTE = '/classroom/students';

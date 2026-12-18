@@ -12,6 +12,11 @@ export const userRepository = {
     return UserModel.findOne({ email }).lean<UserDocument>().exec();
   },
 
+  async findByIds(ids: string[]): Promise<UserDocument[]> {
+    await mongo.connect();
+    return UserModel.find({ _id: { $in: ids } }).lean<UserDocument[]>().exec();
+  },
+
   async findAll(page = 1, limit = 20): Promise<{ items: UserDocument[] }> {
     await mongo.connect();
     const skip = (page - 1) * limit;

@@ -57,6 +57,30 @@ describe('DodoClient', () => {
     ).rejects.toThrow('DODO_PRO_PRODUCT_ID');
   });
 
+  it('creates a one-time tutoring checkout at the given amount with the booking id in metadata', async () => {
+    const { sdk, create } = fakeSdk();
+    const client = createDodoClient({ ...ENV, DODO_TUTORING_PRODUCT_ID: 'pdt_lesson' }, () => sdk);
+
+    const result = await client.createTutoringCheckout({
+      userId: 'u1',
+      bookingId: 'b1',
+      customer: { email: 'a@b.ge', name: 'ნიკა' },
+      amount: 8000,
+      returnUrl: 'http://x/tutors',
+    });
+
+    expect(result.url).toBe('https://test.checkout.dodopayments.com/cks_1');
+    expect(create).toHaveBeenCalledWith({
+      product_cart: [{ product_id: 'pdt_lesson', quantity: 1, amount: 8000 }],
+      customer: { email: 'a@b.ge', name: 'ნიკა' },
+      metadata: { userId: 'u1', bookingId: 'b1' },
+      return_url: 'http://x/tutors',
+    });
+    await expect(
+      createDodoClient(ENV, () => sdk).createTutoringCheckout({ userId: 'u', bookingId: 'b', customer: { email: 'e', name: 'n' }, amount: 1, returnUrl: 'r' })
+    ).rejects.toThrow('DODO_TUTORING_PRODUCT_ID');
+  });
+
   it('returns the portal link with the return URL', async () => {
     const { sdk, portal } = fakeSdk();
     expect(await createDodoClient(ENV, () => sdk).createPortalLink('cus_1', 'http://x/settings')).toBe('https://portal/abc');
