@@ -1,6 +1,7 @@
 /**
  * Server-side vision model client: "prompt + images in, JSON text out".
- * The provider is picked with AI_PROVIDER (default gemini). Adding Anthropic later = one more `case` in `send`.
+ * The provider is picked with AI_PROVIDER: gemini (default, direct Google API) or openrouter (any model via OpenRouter).
+ * Adding another provider = one more `case` in `send`.
  * Callers validate the returned JSON with Zod; this class never interprets it.
  */
 export type AiImage = { mimeType: string; base64: string };
@@ -23,8 +24,17 @@ type GeminiResponse = {
   error?: { code: number; status: string; message: string };
 };
 
+type OpenRouterResponse = {
+  choices?: { message?: { content?: string | null }; finish_reason?: string }[];
+  error?: { code: number; message: string };
+};
+
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const DEFAULT_OPENROUTER_MODEL = 'google/gemini-3.5-flash-lite';
+/** OpenRouter reserves credit for max_tokens up front; without a cap it asks for the model's full output window. */
+const OPENROUTER_MAX_TOKENS = 8192;
 const REQUEST_TIMEOUT_MS = 60_000;
 /** Waits before each retry of a transient failure (429 rate limit, 5xx "high demand"). */
 const RETRY_DELAYS_MS = [2_000, 6_000];
@@ -81,8 +91,10 @@ class AiVisionClient {
     switch (config.provider) {
       case 'gemini':
         return this.sendGemini(config, request);
+      case 'openrouter':
+        return this.sendOpenRouter(config, request);
       default:
-        throw new AiVisionError(`AI_PROVIDER "${config.provider}" is not supported yet (available: gemini)`, 500);
+        throw new AiVisionError(`AI_PROVIDER "${config.provider}" is not supported yet (available: gemini, openrouter)`, 500);
     }
   }
 
@@ -115,15 +127,57 @@ class AiVisionClient {
     if (!text) throw new AiVisionError(`Gemini returned no text (finishReason: ${candidate?.finishReason ?? 'none'})`, 502);
     return text;
   }
+
+  /** OpenAI-compatible chat API. data_collection "deny" keeps student photos away from providers that store or train on inputs. */
+  private async sendOpenRouter(config: AiVisionConfig, { prompt, images, temperature = 0 }: AiVisionRequest): Promise<string> {
+    if (!config.apiKey) throw new AiVisionError('OPENROUTER_API_KEY is not set', 500);
+    const response = await fetch(OPENROUTER_API_URL, {
+      method: 'POST',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.apiKey}` },
+      body: JSON.stringify({
+        model: config.model,
+        temperature,
+        max_tokens: OPENROUTER_MAX_TOKENS,
+        response_format: { type: 'json_object' },
+        provider: { data_collection: 'deny' },
+        messages: [
+          {
+            role: 'user',
+            content: [
+              ...images.map((img) => ({ type: 'image_url', image_url: { url: `data:${img.mimeType};base64,${img.base64}` } })),
+              { type: 'text', text: prompt },
+            ],
+          },
+        ],
+      }),
+    });
+
+    const body = (await response.json().catch(() => ({}))) as OpenRouterResponse;
+    if (!response.ok || body.error) {
+      const status = body.error?.code ?? response.status;
+      throw new AiVisionError(`OpenRouter ${status}: ${body.error?.message ?? 'request failed'}`, status, status === 429 || status >= 500);
+    }
+    const choice = body.choices?.[0];
+    const text = choice?.message?.content;
+    if (!text) throw new AiVisionError(`OpenRouter returned no text (finish_reason: ${choice?.finish_reason ?? 'none'})`, 502);
+    return text;
+  }
 }
+
+const PROVIDER_ENV: Record<string, { key: string; model: string; defaultModel: string }> = {
+  gemini: { key: 'GEMINI_API_KEY', model: 'GEMINI_MODEL', defaultModel: DEFAULT_GEMINI_MODEL },
+  openrouter: { key: 'OPENROUTER_API_KEY', model: 'OPENROUTER_MODEL', defaultModel: DEFAULT_OPENROUTER_MODEL },
+};
 
 export const createAiVisionClient = (env: Record<string, string | undefined>, sleep?: Sleep) =>
   new AiVisionClient(() => {
     const provider = env.AI_PROVIDER || 'gemini';
+    const vars = PROVIDER_ENV[provider];
     return {
       provider,
-      apiKey: provider === 'gemini' ? env.GEMINI_API_KEY : undefined,
-      model: provider === 'gemini' ? env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL : '',
+      apiKey: vars ? env[vars.key] : undefined,
+      model: vars ? env[vars.model] || vars.defaultModel : '',
     };
   }, sleep);
 

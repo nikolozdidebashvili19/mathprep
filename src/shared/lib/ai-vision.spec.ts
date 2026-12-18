@@ -61,6 +61,37 @@ describe('AiVisionClient', () => {
     await expect(client.generateJson({ prompt: 'p', images: [] })).rejects.toThrow('SAFETY');
   });
 
+  it('sends OpenRouter requests as OpenAI-style chat with a bearer key, capped tokens and no data collection', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ choices: [{ message: { content: '{"ok":true}' } }] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const client = createAiVisionClient({ AI_PROVIDER: 'openrouter', OPENROUTER_API_KEY: 'secret' });
+
+    expect(client.describe()).toEqual({ provider: 'openrouter', model: 'google/gemini-3.5-flash-lite' });
+    expect(await client.generateJson({ prompt: 'p', images: [{ mimeType: 'image/png', base64: 'AAA' }] })).toBe('{"ok":true}');
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://openrouter.ai/api/v1/chat/completions');
+    expect(init.headers.Authorization).toBe('Bearer secret');
+    const body = JSON.parse(init.body);
+    expect(body).toMatchObject({ model: 'google/gemini-3.5-flash-lite', temperature: 0, max_tokens: 8192, response_format: { type: 'json_object' }, provider: { data_collection: 'deny' } });
+    expect(body.messages[0].content).toEqual([
+      { type: 'image_url', image_url: { url: 'data:image/png;base64,AAA' } },
+      { type: 'text', text: 'p' },
+    ]);
+  });
+
+  it('turns OpenRouter errors into AiVisionError and retries only transient ones', async () => {
+    const client = createAiVisionClient({ AI_PROVIDER: 'openrouter', OPENROUTER_API_KEY: 'k', OPENROUTER_MODEL: 'x/y' }, vi.fn().mockResolvedValue(undefined));
+    expect(client.describe().model).toBe('x/y');
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: { code: 402, message: 'more credits' } }), { status: 402 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(client.generateJson({ prompt: 'p', images: [] })).rejects.toMatchObject({ status: 402 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ choices: [{ message: { content: null }, finish_reason: 'content_filter' }] }), { status: 200 })));
+    await expect(client.generateJson({ prompt: 'p', images: [] })).rejects.toThrow('content_filter');
+    await expect(createAiVisionClient({ AI_PROVIDER: 'openrouter' }).generateJson({ prompt: 'p', images: [] })).rejects.toThrow('OPENROUTER_API_KEY');
+  });
+
   it('fails clearly without a key or with an unknown provider', async () => {
     await expect(createAiVisionClient({}).generateJson({ prompt: 'p', images: [] })).rejects.toBeInstanceOf(AiVisionError);
     await expect(createAiVisionClient({ AI_PROVIDER: 'anthropic' }).generateJson({ prompt: 'p', images: [] })).rejects.toThrow('not supported yet');
