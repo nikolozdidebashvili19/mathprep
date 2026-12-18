@@ -19,6 +19,7 @@ vi.mock('@/features/diagnostic/repository/diagnostic-session.repository', () => 
 }));
 vi.mock('@/features/auth/repository/user.repository', () => ({ userRepository: { findById: vi.fn(), findByEmail: vi.fn() } }));
 vi.mock('@/shared/lib/dodo', () => ({ dodo: { createProCheckout: vi.fn(), createPortalLink: vi.fn() } }));
+vi.mock('@/features/tutoring/service/tutoring.service', () => ({ markBookingPaidService: vi.fn().mockResolvedValue(true) }));
 
 import { userRepository } from '@/features/auth/repository/user.repository';
 import { UserDocument } from '@/features/auth/schema/user.schema';
@@ -34,6 +35,7 @@ import {
   handleDodoWebhookService,
   shouldApply,
 } from '@/features/billing/service/billing.service';
+import { markBookingPaidService } from '@/features/tutoring/service/tutoring.service';
 import { dodo, DodoWebhookEvent } from '@/shared/lib/dodo';
 
 const USER = '64b000000000000000000001';
@@ -225,6 +227,22 @@ describe('handleDodoWebhookService', () => {
     vi.mocked(userRepository.findByEmail).mockResolvedValue(null);
     const result = await handleDodoWebhookService('p3', paymentEvent('payment.failed', null));
     expect(result.data).toEqual({ received: true, applied: false });
+  });
+
+  it('a paid tutoring lesson (booking id in metadata) is marked paid; a failed one is not', async () => {
+    const BOOKING = '64b0000000000000000000bb';
+    const lesson = (type: PaymentEvent['type']) => {
+      const event = paymentEvent(type, null);
+      return { ...event, data: { ...event.data, metadata: { userId: USER, bookingId: BOOKING } } } as PaymentEvent;
+    };
+
+    const result = await handleDodoWebhookService('t1', lesson('payment.succeeded'));
+    expect(result.data).toEqual({ received: true, applied: true });
+    expect(markBookingPaidService).toHaveBeenCalledWith(BOOKING, { paymentId: 'pay_1', paidAt: new Date('2026-12-05T10:00:00Z') });
+    expect(paymentRepository.upsert).toHaveBeenCalledWith(expect.objectContaining({ userId: USER, dodoSubscriptionId: null }));
+
+    await handleDodoWebhookService('t2', lesson('payment.failed'));
+    expect(markBookingPaidService).toHaveBeenCalledTimes(1);
   });
 
   it('other event types are acknowledged and recorded', async () => {

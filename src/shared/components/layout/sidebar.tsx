@@ -1,5 +1,5 @@
 'use client';
-import { BookOpen, ClipboardList, CreditCard, House, Map, Route, TrendingUp, type LucideIcon } from 'lucide-react';
+import { BookOpen, ClipboardList, CreditCard, House, Map, Route, TrendingUp, Users, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -18,6 +18,7 @@ const SIDEBAR_ICON_MAP: Record<SidebarNavItem['icon'], LucideIcon> = {
   trending: TrendingUp,
   book: BookOpen,
   card: CreditCard,
+  users: Users,
 };
 
 type SidebarProps = {

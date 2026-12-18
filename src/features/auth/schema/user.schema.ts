@@ -12,6 +12,10 @@ const UserSchema = new Schema(
     grade: { type: Number, enum: [...STUDENT_GRADES], required: false },
     targetScore: { type: Number, min: 0, required: false },
     locale: { type: String, enum: [...LOCALES], default: 'ka', required: true },
+    /** Set when the user applies as a tutor (T-031): tutors skip the student onboarding (grade) and land on /teach. */
+    isTutor: { type: Boolean, required: false, default: false },
+    /** Set when the user creates a class (T-032): teachers skip the student onboarding and land on /classroom. */
+    isTeacher: { type: Boolean, required: false, default: false },
   },
   { timestamps: true }
 );

@@ -5,6 +5,7 @@ import { webhookEventRepository } from '@/features/billing/repository/webhook-ev
 import { SubscriptionDocument } from '@/features/billing/schema/subscription.schema';
 import { getPlanUsageService, planOf } from '@/features/billing/service/entitlements.service';
 import { BillingOverview, CheckoutResult, PortalResult, WebhookResult } from '@/features/billing/types/billing.types';
+import { markBookingPaidService } from '@/features/tutoring/service/tutoring.service';
 import { PAYMENT_HISTORY_LIMIT, PLAN_LIMITS } from '@/shared/const/billing.const';
 import { PAYMENTS_ROUTE } from '@/shared/const/routes.const';
 import { dodo, DodoWebhookEvent } from '@/shared/lib/dodo';
@@ -156,10 +157,16 @@ async function applyPaymentEvent(event: PaymentEvent): Promise<boolean> {
       paidAt: new Date(data.created_at),
     });
   }
+  // A one-time tutoring lesson (T-031): the checkout put the booking id in the metadata.
+  const bookingId = data.metadata?.bookingId;
+  const lessonPaid =
+    event.type === 'payment.succeeded' && typeof bookingId === 'string' && bookingId.length === OBJECT_ID_LENGTH
+      ? await markBookingPaidService(bookingId, { paymentId: data.payment_id, paidAt: new Date(data.created_at) })
+      : false;
   const flagged = subscriptionId
     ? (await subscriptionRepository.setPaymentFailedAt(subscriptionId, event.type === 'payment.failed' ? new Date(event.timestamp) : null)) > 0
     : false;
-  return Boolean(userId) || flagged;
+  return Boolean(userId) || flagged || lessonPaid;
 }
 
 /**

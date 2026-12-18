@@ -21,8 +21,11 @@ Personalized course: 1 / 3 / 5 months × 30 / 60 / 90 / 120 min per day
 Daily sessions, weekly reassessment, final mock exam
 Student progress dashboard
 Admin dashboard for reviewing questions and correcting OCR errors
+Payments: FREE / PRO subscription (Dodo Payments) and pay-per-hour lessons with tutors
+Math tutors: tutor registration and a tutors page where students book and pay for online lessons (see §12)
+Teacher accounts: a teacher creates a class and monitors the progress of students who join it (see §12)
 Not in the demo
-Other subjects, English interface, payments, tutor/school dashboards, mobile apps, leaderboards, university admission predictions
+Other subjects, English interface, mobile apps, leaderboards, university admission predictions
 3. Student journey
 Register. Email or Google sign-in. Enter grade (11 or 12) and target score (optional).
 Diagnostic. Choose a full exam (year + variant) or the quick check. Answer without a time limit. Upload photos of written working.
@@ -31,6 +34,8 @@ Course setup. Choose a duration (1/3/5 months) and daily time (30/60/90/120 min)
 Daily training. Each session has theory, practice, weakness drills and revision, with instant feedback on every answer.
 Weekly check. A mandatory 10–15 question test of new questions. Mastery is updated and next week's plan is rebuilt.
 Final mock. A full exam the student hasn't seen before, then a before/after comparison.
+Optional: book a tutor. Pick a math tutor, choose a time and 1–3 hours, pay, and join the lesson on Google Meet.
+Optional: share with a teacher. Enter the teacher's class code so the teacher can follow progress. Stop sharing at any time.
 4. How the custom course is built (core engine)
 
 Key principle: The course is produced by a deterministic planning algorithm working on structured data. AI is used around the edges: tagging questions, grading free-form work, writing explanations and generating verified practice variants. It never decides the plan alone. That keeps plans consistent, debuggable and cheap to run.
@@ -171,7 +176,7 @@ The grader reports the first incorrect step, the mistake type, the skill involve
 A valid alternative method is never marked wrong just because it differs from the official solution.
 If the grader's confidence is low, the result is marked "needs review" and doesn't count toward mastery.
 6. Data model (simplified)
-User(id, name, grade, target_score, locale)
+User(id, name, grade, target_score, locale, is_tutor, is_teacher)
 Exam(id, year, variant, format_era, source_pdf, page_start, page_end)
 Skill(id, topic, name_ka, exam_weight, min_minutes)
 SkillPrereq(skill_id, prereq_id)
@@ -185,6 +190,14 @@ Mastery(user_id, skill_id, value, confidence, stage, next_review_at)
 Course(id, user_id, duration_days, minutes_per_day, start_date, status)
 CourseDay(id, course_id, date, blocks_json, completed)
 WeeklyCheck(id, course_id, week, score, mastery_snapshot_json)
+Subscription(user_id, dodo_customer_id, dodo_subscription_id, status, current_period_end)
+Payment(user_id, dodo_payment_id, status, amount, currency, paid_at)
+TutorProfile(user_id, subject, full_name, age, qualification, experience_years,
+             experience, phone, hourly_rate, meet_link, status)     -- status: pending / approved / rejected
+TutorBooking(tutor_id, student_id, starts_at, ends_at, hours, hourly_rate,
+             amount, currency, status, dodo_payment_id)               -- status: pending_payment / paid / cancelled
+Classroom(teacher_id, name, school, join_code)
+ClassroomMember(classroom_id, teacher_id, student_id)
 7. Tech stack
 Layer	Choice
 App	Existing Next.js project (App Router), React, Tailwind, KaTeX for math rendering
@@ -267,3 +280,20 @@ Format changes: the math exam format and program may have changed between 2015 a
 Minors' data: use private photo storage, collect only necessary data, set deletion rules and get parental consent where required. Never train external models on student work.
 Grading trust: use a SymPy check on every step, low-confidence flags and admin review during beta.
 Content volume: the past exams are too few for long courses, so the parametric templates are essential.
+Tutor safety: tutors teach minors one to one on video. Tutors must be 18+, every profile and every edit is approved by an admin, and phone numbers stay private. Still needed: identity/qualification checks, parental consent for video lessons, and rules for reporting a tutor.
+Tutor payouts: lesson payments land in the platform's Dodo balance and tutors are paid manually. A commission model, payout records, cancellation and refund rules are still open, and the terms of service must cover tutoring.
+Teacher access: a teacher sees a student's progress only after the student enters the class code, and either side can end it. The privacy policy must describe this sharing.
+12. Tutors and teachers
+Two adult roles sit next to students. Both skip the student onboarding (grade) and have their own area without the student sidebar.
+Math tutors (paid lessons)
+Registration (/teach/apply): full name, age (18+), qualification, years of experience and a description, phone (admin only), hourly rate in GEL, and the tutor's own Google Meet link. Math only for now.
+Review: every new or edited profile is pending until an admin approves it. Only approved tutors are listed.
+Tutors page (/tutors): students see approved tutors, choose a day, a time and 1–3 hours, and pay hours × rate through a one-time Dodo checkout. An unpaid booking holds the slot for 30 minutes.
+After payment (Dodo webhook) the lesson appears in "My lessons" with the Meet link. The tutor sees paid lessons on /teach.
+Video: Google Meet, not our own platform. Building video in-house needs media servers, recording and moderation, and costs money to run. Later options: a unique Meet link per lesson through the Google Calendar API, or an embedded video SDK.
+Teacher accounts (progress monitoring)
+A teacher signs up, creates a class (/classroom/setup) and gets a 6-character join code.
+A student shares progress by entering the code on the progress page ("My teachers"). The student decides, and can stop at any time.
+The teacher's class page (/classroom) lists each student: practised today or not, active days this week, streak, XP, course progress and average mastery. Students who haven't practised today come first.
+A student's page shows the week, course progress, weak topics from the latest diagnostic and mastery per skill. Teachers never see email, photos or answers.
+Limits: one class per teacher, 60 students per class, 5 teachers per student.

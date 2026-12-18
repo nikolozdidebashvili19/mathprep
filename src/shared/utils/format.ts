@@ -36,3 +36,9 @@ export function formatMoney(minorUnits: number, currency: string, locale = 'ka-G
     return `${(minorUnits / 100).toFixed(2)} ${currency}`;
   }
 }
+
+/** Date + time in a fixed time zone (e.g. lessons in Tbilisi time), so the server and the browser print the same text. */
+export function formatDateTimeInZone(date: Date | string, timeZone: string, locale = 'ka-GE'): string {
+  const d = typeof date === 'string' ? new Date(date) : date;
+  return d.toLocaleString(locale, { timeZone, month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+}

@@ -71,6 +71,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           token.avatar = dbUser.avatar ?? (token.avatar as string | null | undefined);
           token.role = (dbUser.role as 'admin' | 'user') ?? 'user';
           token.grade = dbUser.grade ?? null;
+          token.isTutor = dbUser.isTutor ?? false;
+          token.isTeacher = dbUser.isTeacher ?? false;
         } else {
           token.role = 'user';
         }
@@ -86,6 +88,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           role: 'admin' | 'user';
           avatar?: string | null;
           grade: number | null;
+          isTutor: boolean;
+          isTeacher: boolean;
         };
         user.id = token.id as string;
         user.email = token.email as string;
@@ -93,6 +97,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         user.avatar = (token.avatar as string | null | undefined) ?? null;
         user.role = (token.role as 'admin' | 'user' | undefined) ?? 'user';
         user.grade = (token.grade as number | null | undefined) ?? null;
+        user.isTutor = (token.isTutor as boolean | undefined) ?? false;
+        user.isTeacher = (token.isTeacher as boolean | undefined) ?? false;
       }
       return session;
     },

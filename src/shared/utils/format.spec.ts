@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { capitalize, formatDate, formatMoney, truncate } from './format';
+import { capitalize, formatDate, formatDateTimeInZone, formatMoney, truncate } from './format';
 
 describe('formatDate', () => {
   it('formats a date object', () => {
@@ -50,5 +50,13 @@ describe('formatMoney', () => {
 
   it('falls back to plain text for an unknown currency code', () => {
     expect(formatMoney(2900, 'NOPE!')).toBe('29.00 NOPE!');
+  });
+});
+
+describe('formatDateTimeInZone', () => {
+  it('prints the time in the given zone, whatever the machine zone', () => {
+    // 10:00 UTC = 14:00 in Tbilisi (UTC+4).
+    expect(formatDateTimeInZone('2026-12-20T10:00:00Z', 'Asia/Tbilisi', 'en-GB')).toContain('14:00');
+    expect(formatDateTimeInZone('2026-12-20T10:00:00Z', 'UTC', 'en-GB')).toContain('10:00');
   });
 });
